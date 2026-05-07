@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Matrículas — Ayuntamiento de Cáceres</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --rojo: #8B1A1A;
+  --rojo-hover: #6d1414;
+  --dorado: #c8a84b;
+  --fondo: #f4f1ec;
+  --blanco: #ffffff;
+  --gris: #e8e4dc;
+  --gris-texto: #666;
+  --negro: #1a1a1a;
+  --borde: #d0ccc4;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--fondo);
+  color: var(--negro);
+  min-height: 100vh;
+}
+
+/* ── CABECERA ── */
+header {
+  background: var(--rojo);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 32px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.hdr-escudo {
+  background: rgba(0,0,0,0.18);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hdr-escudo svg { width: 52px; height: 60px; }
+.hdr-title h1 { font-size: 20px; font-weight: bold; letter-spacing: 0.3px; }
+.hdr-title p  { font-size: 12px; opacity: 0.8; margin-top: 2px; font-style: italic; }
+.hdr-right { margin-left: auto; font-size: 12px; opacity: 0.7; text-align: right; }
+
+/* ── MAIN LAYOUT ── */
+.container { max-width: 1120px; margin: 0 auto; padding: 28px 20px; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 2px; margin-bottom: 0; }
+.tab-btn {
+  padding: 10px 26px;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  background: #d6d0c5;
+  color: #666;
+  transition: background 0.18s, color 0.18s;
+}
+.tab-btn:hover { background: #c8c2b4; }
+.tab-btn.active { background: var(--blanco); color: var(--rojo); border-bottom: 2px solid var(--blanco); }
+
+/* ── PANEL ── */
+.panel {
+  display: none;
+  background: var(--blanco);
+  border-radius: 0 10px 10px 10px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.09);
+  padding: 30px;
+}
+.panel.active { display: block; }
+.panel-title {
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--rojo);
+  border-bottom: 2px solid var(--dorado);
+  padding-bottom: 10px;
+  margin-bottom: 22px;
+}
+
+/* ── FORMULARIO ── */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 18px;
+}
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group label {
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: var(--rojo);
+}
+.form-group input, .form-group select {
+  padding: 10px 13px;
+  border: 1.5px solid var(--borde);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: Arial, sans-serif;
+  background: #fdfcf9;
+  transition: border-color 0.18s, box-shadow 0.18s;
+  outline: none;
+}
+.form-group input:focus, .form-group select:focus {
+  border-color: var(--rojo);
+  box-shadow: 0 0 0 3px rgba(139,26,26,0.10);
+}
+.matricula-in { text-transform: uppercase; font-weight: bold; letter-spacing: 2px; }
+
+/* ── BOTONES ── */
+.btn-row { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; align-items: center; }
+.btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary   { background: var(--rojo);  color: #fff; }
+.btn-primary:hover { background: var(--rojo-hover); }
+.btn-secondary { background: var(--gris); color: #444; }
+.btn-secondary:hover { background: #d2cdc3; }
+.btn-pdf   { background: #2c3e50; color: #fff; }
+.btn-pdf:hover { background: #1a252f; }
+.btn-sm { padding: 5px 13px; font-size: 12px; border-radius: 5px; border: none; cursor: pointer; font-weight: bold; }
+.btn-edit   { background: #e8a020; color: #fff; }
+.btn-edit:hover { background: #c8861a; }
+.btn-del    { background: #c0392b; color: #fff; }
+.btn-del:hover  { background: #922b21; }
+
+/* ── TABLA ── */
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+thead th {
+  background: var(--rojo);
+  color: #fff;
+  padding: 10px 13px;
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+tbody td { padding: 9px 13px; border-bottom: 1px solid var(--gris); vertical-align: middle; }
+tbody tr:hover td { background: #fdf7ee; }
+.mat-cell { font-weight: bold; font-size: 14px; letter-spacing: 1.5px; color: var(--rojo); }
+
+/* ── BÚSQUEDA ── */
+.search-bar {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--gris);
+  margin-bottom: 20px;
+}
+.search-bar .form-group { min-width: 210px; }
+.result-count {
+  display: inline-block;
+  background: #fdf3d5;
+  color: #7a5500;
+  border: 1px solid var(--dorado);
+  padding: 4px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* ── STATS ── */
+.stats { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+.stat {
+  flex: 1;
+  min-width: 120px;
+  background: var(--fondo);
+  border: 1.5px solid var(--borde);
+  border-radius: 8px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.stat .num { font-size: 26px; font-weight: bold; color: var(--rojo); }
+.stat .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--gris-texto); margin-top: 2px; }
+
+/* ── EMPTY STATE ── */
+.empty {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--gris-texto);
+}
+.empty-icon { font-size: 44px; margin-bottom: 12px; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  background: #27ae60;
+  color: #fff;
+  padding: 13px 22px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 14px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.22);
+  opacity: 0;
+  transform: translateY(60px);
+  transition: all 0.28s;
+  z-index: 9999;
+  pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.err  { background: var(--rojo); }
+
+/* ── MODAL ── */
+.modal-bg {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.42);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+}
+.modal-bg.open { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 28px;
+  width: 580px;
+  max-width: 95vw;
+  box-shadow: 0 16px 50px rgba(0,0,0,0.28);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-box h3 {
+  font-size: 17px;
+  color: var(--rojo);
+  border-bottom: 2px solid var(--dorado);
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+}
+
+/* ── FILTROS LISTADO ── */
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.list-toolbar input {
+  padding: 8px 13px;
+  border: 1.5px solid var(--borde);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  min-width: 220px;
+}
+.list-toolbar input:focus { border-color: var(--rojo); }
+
+@media(max-width:600px){
+  header { padding: 12px 16px; }
+  .hdr-escudo svg { width: 40px; height: 46px; }
+  .hdr-title h1 { font-size: 15px; }
+  .panel { padding: 18px 14px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ CABECERA ═══════════════════════════ -->
+<header>
+  <div class="hdr-escudo">
+    <!-- Escudo Ayuntamiento de Cáceres SVG -->
+    <svg viewBox="0 0 52 60" xmlns="http://www.w3.org/2000/svg">
+      <!-- Escudo base -->
+      <path d="M2 2 L50 2 L50 44 L26 58 L2 44 Z" fill="#c8a84b" stroke="#8B6000" stroke-width="1.5"/>
+      <path d="M5 5 L47 5 L47 42 L26 55 L5 42 Z" fill="#8B1A1A"/>
+      <!-- Torres: izquierda -->
+      <rect x="6"  y="28" width="9"  height="14" rx="0" fill="#c8a84b"/>
+      <rect x="5"  y="24" width="11" height="5"  fill="#c8a84b"/>
+      <rect x="5"  y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="8"  y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="11" y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="9"  y="33" width="3"  height="9"  fill="#8B1A1A"/>
+      <!-- Torre derecha -->
+      <rect x="37" y="28" width="9"  height="14" fill="#c8a84b"/>
+      <rect x="36" y="24" width="11" height="5"  fill="#c8a84b"/>
+      <rect x="36" y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="39" y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="42" y="19" width="2"  height="5"  fill="#c8a84b"/>
+      <rect x="40" y="33" width="3"  height="9"  fill="#8B1A1A"/>
+      <!-- Torre central -->
+      <rect x="19" y="22" width="14" height="20" fill="#c8a84b"/>
+      <rect x="17" y="16" width="18" height="7"  fill="#c8a84b"/>
+      <rect x="17" y="10" width="3"  height="7"  fill="#c8a84b"/>
+      <rect x="21" y="10" width="3"  height="7"  fill="#c8a84b"/>
+      <rect x="25" y="10" width="3"  height="7"  fill="#c8a84b"/>
+      <rect x="29" y="10" width="3"  height="7"  fill="#c8a84b"/>
+      <rect x="23" y="29" width="6"  height="13" fill="#8B1A1A"/>
+      <!-- León central -->
+      <text x="26" y="48" text-anchor="middle" font-size="8" fill="#c8a84b" font-weight="bold" font-family="Georgia">𝄞</text>
+    </svg>
+  </div>
+  <div class="hdr-title">
+    <h1>Registro de Matrículas</h1>
+    <p>Ayuntamiento de Cáceres · "Ciudad Monumental"</p>
+  </div>
+  <div class="hdr-right">
+    Sistema de acceso<br>de vehículos
+  </div>
+</header>
+
+<!-- ═══════════════════════════ CONTENIDO ═══════════════════════════ -->
+<div class="container">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="tab('nuevo',this)">➕ Nuevo Registro</button>
+    <button class="tab-btn" onclick="tab('listado',this)">📋 Todos los Registros</button>
+    <button class="tab-btn" onclick="tab('buscar',this)">🔍 Buscar por Fecha</button>
+  </div>
+
+  <!-- ── PANEL NUEVO ── -->
+  <div class="panel active" id="p-nuevo">
+    <div class="panel-title">📝 Nuevo Registro de Vehículo</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Hotel / Establecimiento</label>
+        <input type="text" id="n-hotel" value="PARADOR" placeholder="PARADOR, HOSTAL..." />
+      </div>
+      <div class="form-group">
+        <label>Matrícula</label>
+        <input type="text" id="n-mat" class="matricula-in" placeholder="1234ABC · AB-123-CD · AF70YFX" maxlength="20" />
+      </div>
+      <div class="form-group">
+        <label>Habitación</label>
+        <input type="text" id="n-hab" placeholder="101, 223-224, A3..." maxlength="20" />
+      </div>
+      <div class="form-group">
+        <label>Autorizado Desde (entrada)</label>
+        <input type="date" id="n-desde" />
+      </div>
+      <div class="form-group">
+        <label>Autorizado Hasta (salida)</label>
+        <input type="date" id="n-hasta" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="guardar()">💾 Guardar Registro</button>
+      <button class="btn btn-secondary" onclick="limpiar()">🗑 Limpiar</button>
+    </div>
+  </div>
+
+  <!-- ── PANEL LISTADO ── -->
+  <div class="panel" id="p-listado">
+    <div class="panel-title">📋 Todos los Registros</div>
+    <div class="stats" id="stats"></div>
+    <div class="list-toolbar">
+      <input type="text" id="f-texto" placeholder="🔍 Filtrar por matrícula, hotel o habitación..." oninput="renderListado()" />
+    </div>
+    <div class="table-wrap" id="tabla-listado"></div>
+  </div>
+
+  <!-- ── PANEL BUSCAR ── -->
+  <div class="panel" id="p-buscar">
+    <div class="panel-title">🔍 Buscar Registros por Fecha</div>
+    <div class="search-bar">
+      <div class="form-group">
+        <label>Fecha de consulta</label>
+        <input type="date" id="b-fecha" />
+      </div>
+      <button class="btn btn-primary" onclick="buscar()">Buscar</button>
+      <button class="btn btn-pdf" id="btn-pdf" style="display:none" onclick="generarPDF()">🖨 Imprimir PDF</button>
+      <span id="b-count"></span>
+    </div>
+    <div class="table-wrap" id="tabla-busqueda"></div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- ── MODAL EDITAR ── -->
+<div class="modal-bg" id="modal">
+  <div class="modal-box">
+    <h3>✏️ Editar Registro</h3>
+    <input type="hidden" id="e-id" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Hotel / Establecimiento</label>
+        <input type="text" id="e-hotel" />
+      </div>
+      <div class="form-group">
+        <label>Matrícula</label>
+        <input type="text" id="e-mat" class="matricula-in" maxlength="20" />
+      </div>
+      <div class="form-group">
+        <label>Habitación</label>
+        <input type="text" id="e-hab" maxlength="20" />
+      </div>
+      <div class="form-group">
+        <label>Autorizado Desde</label>
+        <input type="date" id="e-desde" />
+      </div>
+      <div class="form-group">
+        <label>Autorizado Hasta</label>
+        <input type="date" id="e-hasta" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="guardarEdicion()">💾 Guardar Cambios</button>
+      <button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════════════════════
+   STORAGE
+   ════════════════════════════════════════ */
+const KEY = 'caceres_vehiculos_v2';
+
+function getAll() {
+  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function saveAll(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+/* ════════════════════════════════════════
+   FECHA UTILS
+   ════════════════════════════════════════ */
+function hoy() { return new Date().toISOString().slice(0,10); }
+
+function fmt(d) {
+  if (!d) return '';
+  const [y,m,dd] = d.split('-');
+  return `${dd}/${m}/${y}`;
+}
+
+// Comprueba si un registro está activo en una fecha (entrada <= fecha <= salida)
+function activoEn(r, fecha) {
+  if (!r.desde) return false;
+  if (r.desde > fecha) return false;
+  if (r.hasta && r.hasta < fecha) return false;
+  return true;
+}
+
+/* ════════════════════════════════════════
+   TOAST
+   ════════════════════════════════════════ */
+let _t;
+function toast(msg, err) {
+  const el = document.getElementById('toast');
+  clearTimeout(_t);
+  el.textContent = msg;
+  el.className = 'show' + (err ? ' err' : '');
+  _t = setTimeout(() => el.className = '', 3000);
+}
+
+/* ════════════════════════════════════════
+   TABS
+   ════════════════════════════════════════ */
+function tab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'listado') renderListado();
+  if (id === 'buscar') {
+    document.getElementById('tabla-busqueda').innerHTML = '';
+    document.getElementById('b-count').innerHTML = '';
+    document.getElementById('btn-pdf').style.display = 'none';
+  }
+}
+
+/* ════════════════════════════════════════
+   GUARDAR NUEVO
+   ════════════════════════════════════════ */
+function guardar() {
+  const hotel  = document.getElementById('n-hotel').value.trim().toUpperCase() || 'PARADOR';
+  const mat    = document.getElementById('n-mat').value.trim().toUpperCase();
+  const hab    = document.getElementById('n-hab').value.trim();
+  const desde  = document.getElementById('n-desde').value;
+  const hasta  = document.getElementById('n-hasta').value;
+
+  if (!mat)   { toast('⚠ Introduce la matrícula', true); return; }
+  if (!desde) { toast('⚠ Indica la fecha de entrada', true); return; }
+  if (!hab)   { toast('⚠ Indica la habitación', true); return; }
+  if (hasta && hasta < desde) { toast('⚠ La salida no puede ser anterior a la entrada', true); return; }
+
+  const registros = getAll();
+  registros.push({ id: uid(), hotel, mat, hab, desde, hasta });
+  saveAll(registros);
+  toast('✓ Registro guardado correctamente');
+  limpiar();
+}
+
+function limpiar() {
+  document.getElementById('n-mat').value   = '';
+  document.getElementById('n-hab').value   = '';
+  document.getElementById('n-desde').value = '';
+  document.getElementById('n-hasta').value = '';
+}
+
+/* ════════════════════════════════════════
+   LISTADO COMPLETO
+   ════════════════════════════════════════ */
+function renderListado() {
+  const registros = getAll();
+  const q = document.getElementById('f-texto').value.toLowerCase();
+
+  // Stats
+  const hd = hoy();
+  const activos = registros.filter(r => activoEn(r, hd)).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="num">${registros.length}</div><div class="lbl">Total</div></div>
+    <div class="stat"><div class="num">${activos}</div><div class="lbl">Activos hoy</div></div>
+    <div class="stat"><div class="num">${registros.length - activos}</div><div class="lbl">Finalizados</div></div>
+  `;
+
+  const data = q
+    ? registros.filter(r =>
+        r.mat.toLowerCase().includes(q) ||
+        r.hotel.toLowerCase().includes(q) ||
+        r.hab.toLowerCase().includes(q))
+    : registros;
+
+  const sorted = [...data].sort((a,b) => b.desde.localeCompare(a.desde));
+  const el = document.getElementById('tabla-listado');
+
+  if (!sorted.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">🚗</div><p>${q ? 'Sin resultados para ese filtro.' : 'No hay registros todavía.'}</p></div>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Hotel</th>
+          <th>Matrícula</th>
+          <th>Habitación</th>
+          <th>Autorizado Desde</th>
+          <th>Autorizado Hasta</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map(r => `
+          <tr>
+            <td>${r.hotel || '—'}</td>
+            <td class="mat-cell">${r.mat}</td>
+            <td style="text-align:center">${r.hab || '—'}</td>
+            <td style="font-weight:bold">${fmt(r.desde)}</td>
+            <td>${fmt(r.hasta) || '—'}</td>
+            <td style="white-space:nowrap;display:flex;gap:6px">
+              <button class="btn btn-sm btn-edit" onclick="abrirEditar('${r.id}')">✏ Editar</button>
+              <button class="btn btn-sm btn-del"  onclick="borrar('${r.id}')">🗑 Borrar</button>
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* ════════════════════════════════════════
+   EDITAR
+   ════════════════════════════════════════ */
+function abrirEditar(id) {
+  const r = getAll().find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('e-id').value    = r.id;
+  document.getElementById('e-hotel').value = r.hotel || '';
+  document.getElementById('e-mat').value   = r.mat;
+  document.getElementById('e-hab').value   = r.hab || '';
+  document.getElementById('e-desde').value = r.desde;
+  document.getElementById('e-hasta').value = r.hasta || '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function cerrarModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function guardarEdicion() {
+  const id    = document.getElementById('e-id').value;
+  const hotel = document.getElementById('e-hotel').value.trim().toUpperCase() || 'PARADOR';
+  const mat   = document.getElementById('e-mat').value.trim().toUpperCase();
+  const hab   = document.getElementById('e-hab').value.trim();
+  const desde = document.getElementById('e-desde').value;
+  const hasta = document.getElementById('e-hasta').value;
+
+  if (!mat)   { toast('⚠ Matrícula obligatoria', true); return; }
+  if (!desde) { toast('⚠ Fecha de entrada obligatoria', true); return; }
+  if (hasta && hasta < desde) { toast('⚠ La salida no puede ser anterior a la entrada', true); return; }
+
+  const registros = getAll().map(r =>
+    r.id === id ? { id, hotel, mat, hab, desde, hasta } : r
+  );
+  saveAll(registros);
+  cerrarModal();
+  toast('✓ Registro actualizado');
+  renderListado();
+}
+
+/* ════════════════════════════════════════
+   BORRAR
+   ════════════════════════════════════════ */
+function borrar(id) {
+  if (!confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')) return;
+  saveAll(getAll().filter(r => r.id !== id));
+  toast('🗑 Registro eliminado');
+  renderListado();
+}
+
+/* ════════════════════════════════════════
+   BUSCAR POR FECHA
+   ════════════════════════════════════════ */
+let _datosBusqueda = [];
+let _fechaBusqueda = '';
+
+function buscar() {
+  const fecha = document.getElementById('b-fecha').value;
+  if (!fecha) { toast('⚠ Selecciona una fecha', true); return; }
+
+  _fechaBusqueda = fecha;
+  _datosBusqueda = getAll()
+    .filter(r => activoEn(r, fecha))
+    .sort((a,b) => a.hotel.localeCompare(b.hotel) || a.mat.localeCompare(b.mat));
+
+  const el  = document.getElementById('tabla-busqueda');
+  const cnt = document.getElementById('b-count');
+  const btn = document.getElementById('btn-pdf');
+
+  cnt.innerHTML = `<span class="result-count">${_datosBusqueda.length} vehículo(s) el ${fmt(fecha)}</span>`;
+  btn.style.display = _datosBusqueda.length ? '' : 'none';
+
+  if (!_datosBusqueda.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><p>No hay vehículos registrados para el <strong>${fmt(fecha)}</strong>.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Hotel</th>
+          <th>Matrícula</th>
+          <th>Autorizado Desde</th>
+          <th>Autorizado Hasta</th>
+          <th>Habitación</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${_datosBusqueda.map(r => `
+          <tr>
+            <td style="font-weight:bold">${r.hotel || '—'}</td>
+            <td class="mat-cell">${r.mat}</td>
+            <td style="font-weight:bold">${fmt(r.desde)}</td>
+            <td>${fmt(r.hasta) || '—'}</td>
+            <td style="text-align:center">${r.hab || '—'}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* ════════════════════════════════════════
+   GENERAR PDF  — fiel al modelo de la imagen
+   ════════════════════════════════════════ */
+function generarPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const fechaStr  = fmt(_fechaBusqueda);     // dd/mm/aaaa
+  const pageW     = 210;
+  const marginL   = 14;
+  const marginR   = 14;
+  const contentW  = pageW - marginL - marginR;
+
+  /* ── ESCUDO (imagen incrustada como SVG→canvas→dataURL) ── */
+  // Usamos un canvas para dibujar el escudo simplificado
+  const escudoB64 = dibujarEscudo();
+
+  /* ─── CABECERA ─── */
+  // Logo
+  doc.addImage(escudoB64, 'PNG', marginL, 8, 28, 22);
+
+  // "cáceres" debajo del logo
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(9);
+  doc.setTextColor(139, 26, 26);
+  doc.text('CÁCERES', marginL + 14, 32, { align: 'center' });
+
+  // Título centro-derecha
+  doc.setFont('times','bolditalic');
+  doc.setFontSize(16);
+  doc.setTextColor(30, 30, 30);
+  doc.text('"Ciudad Monumental"', pageW / 2 + 10, 16, { align: 'center' });
+
+  // Recuadro fecha arriba-derecha
+  doc.setDrawColor(139, 26, 26);
+  doc.setLineWidth(0.8);
+  doc.rect(pageW - marginR - 38, 8, 38, 12);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.setTextColor(139, 26, 26);
+  doc.text(fechaStr, pageW - marginR - 19, 16.5, { align: 'center' });
+
+  /* ── LÍNEA SEPARADORA ── */
+  doc.setDrawColor(139, 26, 26);
+  doc.setLineWidth(0.5);
+  doc.line(marginL, 36, pageW - marginR, 36);
+
+  /* ── TABLA ── */
+  const rows = _datosBusqueda.map(r => [
+    r.hotel || '',
+    r.mat,
+    fmt(r.desde),
+    fmt(r.hasta) || '',
+    r.hab || ''
+  ]);
+
+  doc.autoTable({
+    startY: 39,
+    margin: { left: marginL, right: marginR },
+    head: [[
+      { content: 'Hotel',              styles: { halign: 'center' } },
+      { content: 'Matrícula',          styles: { halign: 'center' } },
+      { content: 'Autorizado\nDesde',  styles: { halign: 'center' } },
+      { content: 'Autorizado\nHasta',  styles: { halign: 'center' } },
+      { content: 'Habitación',         styles: { halign: 'center' } }
+    ]],
+    body: rows,
+    theme: 'grid',
+    headStyles: {
+      fillColor:   [255, 255, 255],
+      textColor:   [139, 26, 26],
+      fontStyle:   'bold',
+      fontSize:    10,
+      lineColor:   [139, 26, 26],
+      lineWidth:   0.5,
+      cellPadding: 4,
+    },
+    bodyStyles: {
+      fontSize:    10,
+      textColor:   [20, 20, 20],
+      cellPadding: 4,
+      lineColor:   [180, 170, 160],
+      lineWidth:   0.3,
+    },
+    columnStyles: {
+      0: { halign: 'center', fontStyle: 'bold', cellWidth: 36 },
+      1: { halign: 'center', fontStyle: 'bold', cellWidth: 38, textColor: [139,26,26] },
+      2: { halign: 'center', fontStyle: 'bold', cellWidth: 35 },
+      3: { halign: 'center', cellWidth: 35 },
+      4: { halign: 'center', cellWidth: 'auto' },
+    },
+    alternateRowStyles: { fillColor: [252, 248, 240] },
+    didParseCell(data) {
+      // Cabecera: borde rojo más grueso
+      if (data.section === 'head') {
+        data.cell.styles.lineColor = [139,26,26];
+        data.cell.styles.lineWidth = 0.6;
+      }
+    },
+  });
+
+  /* ── PIE ── */
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(8);
+    doc.setTextColor(150,150,150);
+    doc.text(
+      `Ayuntamiento de Cáceres · Registro de acceso de vehículos · Página ${i} de ${totalPages}`,
+      pageW / 2, 290, { align: 'center' }
+    );
+    doc.text(
+      `Generado el ${fmt(new Date().toISOString().slice(0,10))} · Fecha de consulta: ${fechaStr}`,
+      pageW / 2, 294, { align: 'center' }
+    );
+  }
+
+  doc.save(`vehiculos_${_fechaBusqueda}.pdf`);
+}
+
+/* ── Dibuja el escudo en un canvas y devuelve dataURL ── */
+function dibujarEscudo() {
+  const c = document.createElement('canvas');
+  c.width = 120; c.height = 140;
+  const ctx = c.getContext('2d');
+
+  // Fondo escudo dorado
+  ctx.fillStyle = '#c8a84b';
+  ctx.beginPath();
+  ctx.moveTo(10, 5); ctx.lineTo(110, 5); ctx.lineTo(110, 100);
+  ctx.lineTo(60, 135); ctx.lineTo(10, 100); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#8B6000'; ctx.lineWidth = 3; ctx.stroke();
+
+  // Interior rojo
+  ctx.fillStyle = '#8B1A1A';
+  ctx.beginPath();
+  ctx.moveTo(16, 11); ctx.lineTo(104, 11); ctx.lineTo(104, 97);
+  ctx.lineTo(60, 129); ctx.lineTo(16, 97); ctx.closePath();
+  ctx.fill();
+
+  const g = '#c8a84b';
+
+  // Torre izquierda
+  drawTower(ctx, g, 18, 54, 22, 43);
+  // Torre derecha
+  drawTower(ctx, g, 80, 54, 22, 43);
+  // Torre central
+  drawTowerBig(ctx, g, 42, 40, 36, 57);
+
+  // Texto CÁCERES
+  ctx.fillStyle = '#c8a84b';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('CÁCERES', 60, 148);
+
+  return c.toDataURL('image/png');
+}
+
+function drawTower(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  // Cuerpo
+  ctx.fillRect(x, y, w, h);
+  // Base merlones
+  ctx.fillRect(x-3, y-7, w+6, 8);
+  // Merlones (3)
+  for(let i=0;i<3;i++) {
+    ctx.fillRect(x-2 + i*(w/2.5+2), y-15, w/3.5, 9);
+  }
+  // Puerta
+  ctx.fillStyle = '#8B1A1A';
+  ctx.fillRect(x + w/2 - 4, y + h - 18, 8, 18);
+}
+
+function drawTowerBig(ctx, color, x, y, w, h) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillRect(x-5, y-9, w+10, 10);
+  for(let i=0;i<4;i++) {
+    ctx.fillRect(x-4 + i*(w/3.2+2), y-19, w/4.5, 11);
+  }
+  ctx.fillStyle = '#8B1A1A';
+  ctx.fillRect(x + w/2 - 5, y + h - 24, 10, 24);
+}
+
+/* ── Cerrar modal al click fuera ── */
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) cerrarModal();
+});
+
+/* ── Fecha de hoy por defecto ── */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('n-desde').value = hoy();
+  document.getElementById('b-fecha').value = hoy();
+});
+</script>
+</body>
+</html>
